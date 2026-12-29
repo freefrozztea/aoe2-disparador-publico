@@ -1,0 +1,47 @@
+name: Actualizar datos de AoE2
+
+on:
+  # Se ejecuta cada día a las 3:00 AM UTC (puedes cambiarlo)
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch: 
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar los datos actualizados de SiegeEngineers
+        run: |
+          # Descarga la carpeta data completa usando la API de GitHub o git
+          # Esta es una forma simple: clonar el repo oficial en una carpeta temporal
+          git clone --depth 1 https://github.com/SiegeEngineers/aoe2techtree.git repo-oficial
+          # Ahora tienes la carpeta "repo-oficial/data" con todo lo que necesitas
+
+      - name: 2. Clonar tu repositorio privado (usando el token)
+        env:
+          PAT_TOKEN: ${{ secrets.AOE2_UPDATER_TOKEN }}
+        run: |
+          # Clonamos nuestro repo privado usando el token para autenticarnos
+          git clone https://x-access-token:${{ env.PAT_TOKEN }}@github.com/freefrozztea/aoe2-datos-privados.git repo-privado
+        
+
+      - name: 3. Procesar los datos (Aquí va tu script)
+        run: |
+          # Este es el lugar para tu script (Python, Node, etc.)
+          # Ejemplo: python scripts/procesar.py
+          # Por ahora, solo copiaremos la carpeta data como ejemplo
+          cp -r repo-oficial/data/* repo-privado/datos/
+          
+      - name: 4. Guardar los cambios en tu repositorio privado
+        env:
+          PAT_TOKEN: ${{ secrets.AOE2_UPDATER_TOKEN }}
+        run: |
+          cd repo-privado
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          # Añade todos los archivos nuevos o modificados
+          git add .
+          # Crea un commit con un mensaje claro (solo si hay cambios)
+          git commit -m "Datos actualizados automáticamente $(date -u +'%Y-%m-%d %H:%M UTC')" || echo "No hay cambios para commitear"
+          # Sube los cambios a la rama main de tu repo privado
+          git push
